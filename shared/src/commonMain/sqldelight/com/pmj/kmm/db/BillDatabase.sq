@@ -1,0 +1,49 @@
+import kotlinx.datetime.LocalDate;
+import kotlinx.datetime.LocalDateTime;
+
+CREATE TABLE BillEntity (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    category TEXT NOT NULL,
+    amount REAL NOT NULL,
+    billDate TEXT AS LocalDate NOT NULL,
+    dueDate TEXT AS LocalDate NOT NULL,
+    isRecurring INTEGER AS kotlin.Boolean NOT NULL DEFAULT 0,
+    paymentApp TEXT NOT NULL,
+    isPaid INTEGER AS kotlin.Boolean NOT NULL DEFAULT 0,
+    paidDate TEXT AS LocalDate,
+    parentId INTEGER, -- Used to link recurring bills to their original bill
+    imagePath TEXT
+);
+
+selectAllBills:
+SELECT * FROM BillEntity ORDER BY dueDate ASC;
+
+selectUpcomingBills:
+SELECT * FROM BillEntity WHERE isPaid = 0 ORDER BY dueDate ASC;
+
+selectPaidBills:
+SELECT * FROM BillEntity WHERE isPaid = 1 ORDER BY paidDate DESC;
+
+insertBill:
+INSERT INTO BillEntity(name, category, amount, billDate, dueDate, isRecurring, paymentApp, isPaid, paidDate, parentId, imagePath)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+updateBill:
+UPDATE BillEntity SET name = ?, category = ?, amount = ?, billDate = ?, dueDate = ?, isRecurring = ?, paymentApp = ?, isPaid = ?, paidDate = ?, parentId = ?, imagePath = ?
+WHERE id = ?;
+
+deleteBill:
+DELETE FROM BillEntity WHERE id = ?;
+
+selectBillById:
+SELECT * FROM BillEntity WHERE id = ?;
+
+selectPaymentHistory:
+SELECT * FROM BillEntity WHERE (id = ? OR parentId = ?) AND isPaid = 1 ORDER BY paidDate DESC;
+
+lastInsertRowId:
+SELECT last_insert_rowid();
+
+deleteFutureRecurringBills:
+DELETE FROM BillEntity WHERE isPaid = 0 AND isRecurring = 1 AND dueDate > ?;
