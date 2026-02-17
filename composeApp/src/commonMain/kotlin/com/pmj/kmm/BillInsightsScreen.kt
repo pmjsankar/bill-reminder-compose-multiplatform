@@ -1,3 +1,5 @@
+package com.pmj.kmm
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -36,7 +38,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.pmj.kmm.FormSection
 import com.pmj.kmm.domain.model.BillCategory
 import com.pmj.kmm.ui.BillViewModel
 import kotlin.math.round

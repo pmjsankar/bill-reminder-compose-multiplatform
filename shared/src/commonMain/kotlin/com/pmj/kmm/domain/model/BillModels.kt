@@ -11,7 +11,7 @@ enum class BillCategory(val displayName: String) {
     INTERNET("Internet"),
     RENT("Rent"),
     INSURANCE("Insurance"),
-    OTT("OTT"),
+    SUBSCRIPTION("Subscriptions"),
     OTHERS("Others")
 }
 

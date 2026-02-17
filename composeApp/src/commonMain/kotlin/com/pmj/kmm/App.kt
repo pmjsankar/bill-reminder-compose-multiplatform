@@ -1,6 +1,5 @@
 package com.pmj.kmm
 
-import BillInsightsScreen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -10,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -33,7 +33,7 @@ import org.koin.compose.KoinContext
 import org.koin.compose.koinInject
 import coil3.compose.AsyncImage
 import kotlin.time.ExperimentalTime
-
+import com.pmj.kmm.theme.*
 
 @Composable
 fun App() {
@@ -42,16 +42,19 @@ fun App() {
         val uiState by viewModel.uiState.collectAsState()
         val selectedCategory by viewModel.selectedCategory.collectAsState()
         val selectedDate by viewModel.selectedDate.collectAsState()
-        
+
         var currentScreen by remember { mutableStateOf<Screen>(Screen.BillList) }
         val billListScrollState = rememberLazyListState()
-        
+
         BackHandler(enabled = currentScreen != Screen.BillList) {
             currentScreen = Screen.BillList
         }
 
-        MaterialTheme(colorScheme = darkColorScheme()) {
-            Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        AppTheme {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.background
+            ) {
                 when (val screen = currentScreen) {
                     is Screen.BillList -> {
                         MainListScreen(
@@ -67,45 +70,49 @@ fun App() {
                             onInsightsClick = { currentScreen = Screen.BillInsights }
                         )
                     }
+
                     is Screen.BillDetails -> {
                         BillDetailsScreen(
                             bill = screen.bill,
                             historyFlow = viewModel.getPaymentHistory(screen.bill),
                             onBack = { currentScreen = Screen.BillList },
                             onEdit = { currentScreen = Screen.EditBill(it) },
-                            onDelete = { 
+                            onDelete = {
                                 viewModel.deleteBill(it.id)
                                 currentScreen = Screen.BillList
                             },
-                            onMarkPaid = { bill, app, date -> 
+                            onMarkPaid = { bill, app, date ->
                                 viewModel.markAsPaid(bill, date, app)
                                 currentScreen = Screen.BillList
                             },
-                            onCancelRecurrence = { 
+                            onCancelRecurrence = {
                                 viewModel.cancelRecurrence(it)
                                 currentScreen = Screen.BillList
                             }
                         )
                     }
+
                     is Screen.AddBill -> {
                         EditBillScreen(
-                            onSave = { 
+                            onSave = {
                                 viewModel.addBill(it)
                                 currentScreen = Screen.BillList
                             },
                             onCancel = { currentScreen = Screen.BillList }
                         )
                     }
+
                     is Screen.EditBill -> {
                         EditBillScreen(
                             bill = screen.bill,
-                            onSave = { 
+                            onSave = {
                                 viewModel.updateBill(it)
                                 currentScreen = Screen.BillList
                             },
                             onCancel = { currentScreen = Screen.BillList }
                         )
                     }
+
                     is Screen.BillInsights -> {
                         BillInsightsScreen(
                             viewModel = viewModel,
@@ -160,10 +167,14 @@ fun MainListScreen(
         },
         floatingActionButton = {
             val haptic = LocalHapticFeedback.current
-            FloatingActionButton(onClick = {
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                onAddBillClick()
-            }) {
+            FloatingActionButton(
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onAddBillClick()
+                },
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            ) {
                 Text("+", fontSize = 24.sp)
             }
         }
@@ -207,22 +218,22 @@ fun MonthNavigator(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(onClick = { 
+        IconButton(onClick = {
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            onMonthChange(-1) 
+            onMonthChange(-1)
         }) {
             Text("←", fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
-        
+
         Text(
             text = "${selectedDate.month.name} ${selectedDate.year}",
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold
         )
-        
-        IconButton(onClick = { 
+
+        IconButton(onClick = {
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            onMonthChange(1) 
+            onMonthChange(1)
         }) {
             Text("→", fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
@@ -246,18 +257,18 @@ fun CategoryFilterBar(
     ) {
         FilterChip(
             selected = selectedCategory == null,
-            onClick = { 
+            onClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                onCategorySelect(null) 
+                onCategorySelect(null)
             },
             label = { Text("All") }
         )
         BillCategory.values().forEach { category ->
             FilterChip(
                 selected = selectedCategory == category,
-                onClick = { 
+                onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onCategorySelect(category) 
+                    onCategorySelect(category)
                 },
                 label = { Text(category.displayName) }
             )
@@ -287,23 +298,23 @@ fun BillDetailsScreen(
             TopAppBar(
                 title = { Text("Details") },
                 navigationIcon = {
-                    IconButton(onClick = { 
+                    IconButton(onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onBack() 
+                        onBack()
                     }) {
                         Text("←", fontSize = 24.sp)
                     }
                 },
                 actions = {
-                    IconButton(onClick = { 
+                    IconButton(onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onEdit(bill) 
+                        onEdit(bill)
                     }) {
                         Text("✎", fontSize = 20.sp) // Edit icon
                     }
-                    IconButton(onClick = { 
+                    IconButton(onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        showDeleteDialog = true 
+                        showDeleteDialog = true
                     }) {
                         Text("🗑", fontSize = 20.sp) // Delete icon
                     }
@@ -312,15 +323,31 @@ fun BillDetailsScreen(
         }
     ) { padding ->
         Column(
-            modifier = Modifier.padding(padding).padding(16.dp).verticalScroll(rememberScrollState()),
+            modifier = Modifier.padding(padding).padding(16.dp)
+                .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // Bill Info Card
             Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(bill.name, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                    Text(bill.category.displayName, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
-                    Text("₹${bill.amount}", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Black)
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        bill.name,
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        bill.category.displayName,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        "₹${bill.amount}",
+                        style = MaterialTheme.typography.displaySmall,
+                        fontWeight = FontWeight.Black
+                    )
                 }
             }
 
@@ -350,9 +377,9 @@ fun BillDetailsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text("Monthly Recurring", style = MaterialTheme.typography.bodyLarge)
-                        IconButton(onClick = { 
+                        IconButton(onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            showCancelRecurrenceDialog = true 
+                            showCancelRecurrenceDialog = true
                         }) {
                             Text("🚫", fontSize = 20.sp) // Cancel recurrence icon
                         }
@@ -377,7 +404,10 @@ fun BillDetailsScreen(
             if (history.isNotEmpty()) {
                 FormSection(title = "Payment History") {
                     Card(modifier = Modifier.fillMaxWidth()) {
-                        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
                             history.forEach { pastBill ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -385,13 +415,28 @@ fun BillDetailsScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Column {
-                                        Text("${pastBill.paidDate}", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
-                                        Text("via ${pastBill.paymentApp.displayName}", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                                        Text(
+                                            "${pastBill.paidDate}",
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            "via ${pastBill.paymentApp.displayName}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = Color.Gray
+                                        )
                                     }
-                                    Text("₹${pastBill.amount}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Black)
+                                    Text(
+                                        "₹${pastBill.amount}",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Black
+                                    )
                                 }
                                 if (pastBill != history.last()) {
-                                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), color = Color.Gray.copy(alpha = 0.2f))
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(vertical = 4.dp),
+                                        color = Color.Gray.copy(alpha = 0.2f)
+                                    )
                                 }
                             }
                         }
@@ -403,9 +448,9 @@ fun BillDetailsScreen(
 
             if (!bill.isPaid) {
                 Button(
-                    onClick = { 
+                    onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        showMarkPaidSheet = true 
+                        showMarkPaidSheet = true
                     },
                     modifier = Modifier.fillMaxWidth().height(56.dp)
                 ) {
@@ -421,9 +466,9 @@ fun BillDetailsScreen(
             title = { Text("Delete Bill") },
             text = { Text("Are you sure you want to delete this bill? This cannot be undone.") },
             confirmButton = {
-                TextButton(onClick = { 
+                TextButton(onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onDelete(bill) 
+                    onDelete(bill)
                 }) {
                     Text("Delete", color = MaterialTheme.colorScheme.error)
                 }
@@ -442,9 +487,9 @@ fun BillDetailsScreen(
             title = { Text("Cancel Recurrence") },
             text = { Text("Do you want to stop the monthly recurrence for this bill?") },
             confirmButton = {
-                TextButton(onClick = { 
+                TextButton(onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onCancelRecurrence(bill) 
+                    onCancelRecurrence(bill)
                 }) {
                     Text("Stop Recurrence")
                 }
@@ -489,8 +534,15 @@ fun MarkAsPaidContent(
     var selectedDate by remember { mutableStateOf(currentLocalDate()) }
     var showDatePicker by remember { mutableStateOf(false) }
 
-    Column(modifier = Modifier.padding(24.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text("Mark as Paid", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+    Column(
+        modifier = Modifier.padding(24.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Text(
+            "Mark as Paid",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold
+        )
 
         FormSection(title = "Payment Details") {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -499,20 +551,26 @@ fun MarkAsPaidContent(
                     shape = MaterialTheme.shapes.medium,
                     border = CardDefaults.outlinedCardBorder()
                 ) {
-                    Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text("Paid Date: $selectedDate", modifier = Modifier.weight(1f))
                         Text("📆", fontSize = 16.sp)
                     }
                 }
 
                 Text("Paid via", style = MaterialTheme.typography.labelMedium)
-                Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     PaymentApp.values().forEach { app ->
                         FilterChip(
                             selected = selectedApp == app,
-                            onClick = { 
+                            onClick = {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                selectedApp = app 
+                                selectedApp = app
                             },
                             label = { Text(app.displayName) }
                         )
@@ -522,9 +580,9 @@ fun MarkAsPaidContent(
         }
 
         Button(
-            onClick = { 
+            onClick = {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                onConfirm(selectedApp, selectedDate) 
+                onConfirm(selectedApp, selectedDate)
             },
             modifier = Modifier.fillMaxWidth().height(56.dp)
         ) {
@@ -560,9 +618,9 @@ fun EditBillScreen(
             TopAppBar(
                 title = { Text(if (bill == null) "New Bill" else "Edit Bill") },
                 navigationIcon = {
-                    IconButton(onClick = { 
+                    IconButton(onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onCancel() 
+                        onCancel()
                     }) {
                         Text("←", fontSize = 24.sp)
                     }
@@ -598,7 +656,7 @@ fun AddBillForm(
     var paidDate by remember { mutableStateOf(initialBill?.paidDate ?: currentLocalDate()) }
     var paymentApp by remember { mutableStateOf(initialBill?.paymentApp ?: PaymentApp.NONE) }
     var imagePath by remember { mutableStateOf<String?>(initialBill?.imagePath) }
-    
+
     var showDateRangePicker by remember { mutableStateOf(false) }
     var showPaidDatePicker by remember { mutableStateOf(false) }
 
@@ -613,19 +671,6 @@ fun AddBillForm(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
-        // --- Header ---
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                if (initialBill == null) "Add New Bill" else "Edit Bill",
-                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold)
-            )
-            Text(
-                if (initialBill == null) "Keep track of your upcoming or paid bills with ease." else "Update the details of your existing bill.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-            )
-        }
-
         // --- Basic Info Section ---
         FormSection(title = "Bill Information") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -670,9 +715,9 @@ fun AddBillForm(
                 BillCategory.values().forEach { cat ->
                     FilterChip(
                         selected = category == cat,
-                        onClick = { 
+                        onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            category = cat 
+                            category = cat
                         },
                         label = { Text(cat.displayName) },
                         shape = MaterialTheme.shapes.extraLarge
@@ -695,8 +740,15 @@ fun AddBillForm(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Bill Period / Due Date", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                            Text("$billDate  →  $dueDate", style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                "Bill Period / Due Date",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                "$billDate  →  $dueDate",
+                                style = MaterialTheme.typography.bodyLarge
+                            )
                         }
                         Text("📅", fontSize = 20.sp)
                     }
@@ -784,7 +836,10 @@ fun AddBillForm(
                     }
                 }
             } else {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
                     OutlinedButton(
                         onClick = { imagePickerLauncher.launchGallery() },
                         modifier = Modifier.weight(1f),
@@ -804,7 +859,10 @@ fun AddBillForm(
         }
 
         // --- Save/Actions Section ---
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 16.dp)) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(top = 16.dp)
+        ) {
             Button(
                 onClick = {
                     if (name.isNotBlank() && amount.isNotBlank()) {
@@ -830,7 +888,10 @@ fun AddBillForm(
                 shape = MaterialTheme.shapes.medium,
                 enabled = name.isNotBlank() && amount.isNotBlank()
             ) {
-                Text(if (initialBill == null) "Save Bill Record" else "Update Bill Record", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    if (initialBill == null) "Save Bill Record" else "Update Bill Record",
+                    style = MaterialTheme.typography.titleMedium
+                )
             }
 
             TextButton(
@@ -864,7 +925,7 @@ fun AddBillForm(
             onDismiss = { showDateRangePicker = false }
         )
     }
-    
+
     if (showPaidDatePicker) {
         DatePickerModal(
             initialDate = paidDate,
@@ -915,11 +976,11 @@ fun DateRangePickerModal(
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            TextButton(onClick = { 
+            TextButton(onClick = {
                 onDatesSelected(
                     dateRangePickerState.selectedStartDateMillis,
                     dateRangePickerState.selectedEndDateMillis
-                ) 
+                )
             }) {
                 Text("Confirm")
             }
@@ -1003,18 +1064,21 @@ fun BillListContent(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item { Spacer(modifier = Modifier.height(8.dp)) }
-        
+
         if (upcomingBills.isNotEmpty()) {
             item {
                 SectionHeader("Upcoming & Due")
             }
-            items(upcomingBills) { bill ->
+            items(
+                items = upcomingBills,
+                key = { it.id }
+            ) { bill ->
                 BillCard(
                     bill = bill,
                     onMarkPaid = onMarkPaid,
-                    modifier = Modifier.clickable { 
+                    modifier = Modifier.clickable {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onBillClick(bill) 
+                        onBillClick(bill)
                     }
                 )
             }
@@ -1024,19 +1088,22 @@ fun BillListContent(
             item {
                 SectionHeader("Recently Paid")
             }
-            items(paidBills) { bill ->
+            items(
+                items = paidBills,
+                key = { it.id }
+            ) { bill ->
                 BillCard(
                     bill = bill,
                     onMarkPaid = onMarkPaid,
                     isPaidView = true,
-                    modifier = Modifier.clickable { 
+                    modifier = Modifier.clickable {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onBillClick(bill) 
+                        onBillClick(bill)
                     }
                 )
             }
         }
-        
+
         if (upcomingBills.isEmpty() && paidBills.isEmpty()) {
             item {
                 Box(modifier = Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
@@ -1044,7 +1111,7 @@ fun BillListContent(
                 }
             }
         }
-        
+
         item { Spacer(modifier = Modifier.height(80.dp)) }
     }
 }
@@ -1069,49 +1136,68 @@ fun BillCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+            containerColor = Color.White
         ),
-        shape = MaterialTheme.shapes.small
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        shape = RoundedCornerShape(16.dp)
     ) {
         Row(
             modifier = Modifier
-                .padding(12.dp)
+                .padding(16.dp)
                 .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            if (bill.imagePath != null) {
-                AsyncImage(
-                    model = bill.imagePath,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .size(36.dp)
-                        .padding(end = 10.dp)
-                        .background(Color.Gray, shape = MaterialTheme.shapes.extraSmall)
-                )
+            // Category Icon
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = if (isPaidView) LightGray else MaterialTheme.colorScheme.primaryContainer.copy(
+                    alpha = 0.3f
+                ),
+                modifier = Modifier.size(48.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = getClassIcon(bill.category),
+                        fontSize = 24.sp
+                    )
+                }
             }
+
+            Spacer(modifier = Modifier.width(16.dp))
+
+            // Main Content
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = bill.name,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = Black,
                     maxLines = 1
                 )
-                Text(
-                    text = bill.category.displayName,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                )
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(4.dp))
                 StatusInfo(bill)
             }
-            
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    text = "₹${bill.amount}",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black)
-                )
-            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            // Amount
+            Text(
+                text = "₹${bill.amount.toInt()}", // Simplification for display
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
+                color = if (isPaidView) Color.Gray else Black
+            )
         }
+    }
+}
+
+fun getClassIcon(category: BillCategory): String {
+    return when (category) {
+        BillCategory.ELECTRICITY -> "💡"
+        BillCategory.RENT -> "🏠"
+        BillCategory.SUBSCRIPTION -> "🎬"
+        BillCategory.CREDIT_CARD -> "💳"
+        BillCategory.OTHERS -> "📝"
+        BillCategory.INTERNET -> "📶"
+        BillCategory.INSURANCE -> "🏥"
     }
 }
 
@@ -1120,14 +1206,78 @@ fun StatusInfo(bill: Bill) {
     val status = bill.status
     when (status) {
         is BillStatus.Due -> {
-            Text("Due on ${bill.dueDate}", color = Color(0xFFFFC107), fontSize = 10.sp)
+            Surface(
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                shape = RoundedCornerShape(4.dp)
+            ) {
+                Text(
+                    text = "Due ${bill.dueDate.dayOfMonth} ${bill.dueDate.month.name.take(3)}",
+                    color = RedPrimary,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                )
+            }
         }
+
         is BillStatus.Overdue -> {
-            Text("Overdue (${bill.dueDate})", color = Color(0xFFFF5252), fontSize = 10.sp)
+            Surface(
+                color = RedPrimary,
+                shape = RoundedCornerShape(4.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = "!",
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "Overdue",
+                        color = Color.White,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
         }
+
         is BillStatus.Paid -> {
-            val appPart = if (bill.paymentApp != PaymentApp.NONE) " via ${bill.paymentApp.displayName}" else ""
-            Text("Paid on ${status.date}$appPart", color = Color(0xFF4CAF50), fontSize = 10.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                // Chip 1: Date
+                Surface(
+                    color = Color(0xFFE8F5E9), // Light Green
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Text(
+                        text = "✓ ${status.date.dayOfMonth} ${status.date.month.name.take(3)}",
+                        color = Color(0xFF2E7D32), // Dark Green
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+
+                // Chip 2: Payment App
+                if (bill.paymentApp != PaymentApp.NONE) {
+                    Surface(
+                        color = Color(0xFFE8F5E9), // Light Green
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Text(
+                            text = bill.paymentApp.displayName,
+                            color = Color(0xFF2E7D32), // Dark Green
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
         }
     }
 }
